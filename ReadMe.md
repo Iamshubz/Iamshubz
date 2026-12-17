@@ -1,7 +1,7 @@
 # 💫 About Me:
 Aspiring Software Engineer focused on building efficient, scalable, and user-centric applications. Experienced in full-stack development with a strong interest in system design and problem-solving. Continuously learning and adapting to new technologies to create high-performance solutions
 <p align="center">
-  <img src="./profile.svg" width="100%" alt="Shubham Kayande — Full-Stack Developer" />
+  <img src="./check.png" width="100%" alt="Shubham Kayande — Full-Stack Developer" />
 </p>
 
 # 💻 Tech Stack:
