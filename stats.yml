@@ -1,0 +1,43 @@
+name: Refresh profile stats
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * *"
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read public GitHub stats
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "users/$GITHUB_REPOSITORY_OWNER" > "$RUNNER_TEMP/user.json"
+          gh api --paginate "users/$GITHUB_REPOSITORY_OWNER/repos?type=owner&per_page=100" --jq '.[].stargazers_count' > "$RUNNER_TEMP/stars"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          tmp = Path(os.environ['RUNNER_TEMP'])
+          user = json.loads((tmp/'user.json').read_text())
+          stars = sum(map(int,(tmp/'stars').read_text().split()))
+          path = Path('README.md')
+          lines = path.read_text().splitlines()
+          start = next(i for i,l in enumerate(lines) if '│ - Projects ' in l or '│ - GitHub Stats ' in l)
+          rows = ['- GitHub Stats '.ljust(52,'─')]
+          for name,count in [('Public repos',user['public_repos']),('Stars',stars),('Followers',user['followers'])]:
+              value = f'{count:,}'
+              rows.append('. '+name+': '+'.'*(47-len(name)-len(value))+' '+value)
+          for i,row in enumerate(rows,start):
+              assert '│ ' in lines[i]
+              lines[i] = lines[i].split('│ ')[0]+'│ '+row
+          path.write_text('\n'.join(lines)+'\n')
+          PY
+      - name: Save changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git diff --cached --quiet || git commit -m "Refresh profile stats"
+          git push
